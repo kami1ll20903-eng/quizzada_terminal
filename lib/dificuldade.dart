@@ -1,47 +1,21 @@
 enum Dificuldade {
-  facil,
-  media,
-  dificil,
-  bonus;
+  facil(rotulo: 'Fácil', pontos: 10),
+  media(rotulo: 'Média', pontos: 20),
+  dificil(rotulo: 'Difícil', pontos: 30),
+  bonus(rotulo: 'Bônus', pontos: 50);
 
-  int get pontos {
-    switch (this) {
-      case Dificuldade.facil:
-        return 10;
-      case Dificuldade.media:
-        return 20;
-      case Dificuldade.dificil:
-        return 30;
-      case Dificuldade.bonus:
-        return 50;
-    }
-  }
+  final String rotulo;
+  final int pontos;
 
-  String get rotulo {
-    switch (this) {
-      case Dificuldade.facil:
-        return 'Fácil';
-      case Dificuldade.media:
-        return 'Média';
-      case Dificuldade.dificil:
-        return 'Difícil';
-      case Dificuldade.bonus:
-        return 'Bônus';
-    }
-  }
+  const Dificuldade({required this.rotulo, required this.pontos});
 
-  static Dificuldade deTexto(String texto) {
-    switch (texto.toLowerCase()) {
-      case 'facil':
-        return Dificuldade.facil;
-      case 'media':
-        return Dificuldade.media;
-      case 'dificil':
-        return Dificuldade.dificil;
-      case 'bonus':
-        return Dificuldade.bonus;
-      default:
-        return Dificuldade.facil;
-    }
+  static Dificuldade fromString(String valor) {
+    return switch (valor.toLowerCase().trim()) {
+      'facil' => Dificuldade.facil,
+      'media' => Dificuldade.media,
+      'dificil' => Dificuldade.dificil,
+      'bonus' => Dificuldade.bonus,
+      _ => throw ArgumentError('Dificuldade inválida: "$valor"'),
+    };
   }
 }
