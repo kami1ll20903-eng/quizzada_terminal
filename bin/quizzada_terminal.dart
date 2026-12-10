@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:quizzada_terminal/dados_perguntas.dart';
+import 'package:quizzada_terminal/data/dados_perguntas.dart';
 import 'package:quizzada_terminal/dificuldade.dart';
 import 'package:quizzada_terminal/excecoes.dart';
 import 'package:quizzada_terminal/jogador.dart';
