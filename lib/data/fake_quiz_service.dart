@@ -1,4 +1,5 @@
 import '../excecoes.dart';
+import 'dados_perguntas.dart';
 import 'quiz_service.dart';
 
 class FakeQuizService implements QuizService {
@@ -16,8 +17,7 @@ class FakeQuizService implements QuizService {
       throw ServidorIndisponivelException('O servidor não respondeu.');
     }
 
-    // Retorne aqui a sua lista de MapaJson das perguntas da v1!
-    return [];
+    return dadosPerguntas;
   }
 
   @override
@@ -25,8 +25,8 @@ class FakeQuizService implements QuizService {
     await Future.delayed(const Duration(seconds: 3));
 
     return [
-      {'nome': 'Bia', 'pontos': 90},
-      {'nome': 'Caio', 'pontos': 60},
+      {'nome': 'Bia', 'pontos': 60},
+      {'nome': 'Caio', 'pontos': 45},
       {'nome': 'Duda', 'pontos': 30},
     ];
   }
