@@ -5,6 +5,7 @@ class RespostaInvalidaException implements Exception {
   @override
   String toString() => mensagem;
 }
+
 class ServidorIndisponivelException implements Exception {
   final String mensagem;
   ServidorIndisponivelException([this.mensagem = 'Servidor indisponível.']);
