@@ -19,8 +19,8 @@ final List<Map<String, dynamic>> dadosPerguntas = [
     'tema': 'Engenharia de Controle e Automação',
     'dificuldade': 'facil',
     'texto': 'Qual componente é responsável por medir uma grandeza física e convertê-la em sinal elétrico?',
-    'alternativas': ['Atuador', 'Sensor', 'Relé térmico', 'Contator'],
-    'indiceCorreta': 1,
+    'alternativas': ['Contator', 'Sensor', 'Relé térmico', 'Atuador'],
+    'indiceCorreta': 3,
   },
   {
     'tema': 'Engenharia de Controle e Automação',
@@ -58,12 +58,12 @@ final List<Map<String, dynamic>> dadosPerguntas = [
     'dificuldade': 'facil',
     'texto': 'Qual atuador utiliza ar comprimido para gerar movimento linear ou rotativo?',
     'alternativas': [
-      'Atuador pneumático',
+      'Termopar tipo K',
       'Servomotor elétrico',
       'Transdutor óptico',
-      'Termopar tipo K',
+      'Atuador pneumático',
     ],
-    'indiceCorreta': 0,
+    'indiceCorreta': 3,
   },
   // Médias (6)
   {
@@ -103,11 +103,11 @@ final List<Map<String, dynamic>> dadosPerguntas = [
     'texto': 'Qual é a função principal de um inversor de frequência?',
     'alternativas': [
       'Converter corrente contínua em alternada fixa',
-      'Controlar a velocidade de motores de indução trifásicos',
-      'Medir a temperatura de mancais',
       'Proteger contra descargas atmosféricas',
+      'Medir a temperatura de mancais',
+      'Controlar a velocidade de motores de indução trifásicos',
     ],
-    'indiceCorreta': 1,
+    'indiceCorreta': 3,
   },
   {
     'tema': 'Engenharia de Controle e Automação',
@@ -172,11 +172,11 @@ final List<Map<String, dynamic>> dadosPerguntas = [
     'texto': 'Qual filtro ótimo recursivo é amplamente utilizado para estimar estados de sistemas dinâmicos ruidosos na robótica?',
     'alternativas': [
       'Filtro de Butterworth',
-      'Filtro de Kalman',
-      'Filtro Notch',
       'Filtro Chebyshev',
+      'Filtro Notch',
+      'Filtro de Kalman',
     ],
-    'indiceCorreta': 1,
+    'indiceCorreta': 3,
   },
   {
     'tema': 'Engenharia de Controle e Automação',

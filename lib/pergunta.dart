@@ -28,9 +28,9 @@ class Pergunta {
       indiceCorreta: map['indiceCorreta'] is int
           ? map['indiceCorreta'] as int
           : 0,
-      dificuldade: Dificuldade.deTexto(
-        map['dificuldade']?.toString() ?? 'facil',
-      ),
+      dificuldade: Dificuldade.fromString(
+  map['dificuldade']?.toString() ?? '',
+),
     );
   }
 }
