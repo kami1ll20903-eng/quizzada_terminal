@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:quizzada_terminal/data/dados_perguntas.dart';
+import 'package:quizzada_terminal/data/fake_quiz_service.dart';
+import 'package:quizzada_terminal/data/quiz_service.dart';
 import 'package:quizzada_terminal/dificuldade.dart';
 import 'package:quizzada_terminal/excecoes.dart';
 import 'package:quizzada_terminal/jogador.dart';
@@ -18,40 +19,6 @@ String lerTextoNaoVazio(String prompt) {
     }
     print('Aviso: A entrada não pode ser vazia. Tente novamente.');
   }
-}
-
-int lerNumeroJogadores() {
-  while (true) {
-    final entrada = lerTextoNaoVazio(
-      'Quantos jogadores vão participar (1, 2 ou 3)? ',
-    );
-    final numero = int.tryParse(entrada);
-    if (numero != null && (numero >= 1 && numero <= 3)) {
-      return numero;
-    }
-    print('Aviso: Digite apenas 1, 2 ou 3.');
-  }
-}
-
-List<Jogador> cadastrarJogadores(int quantidade) {
-  final jogadores = <Jogador>[];
-  for (var i = 1; i <= quantidade; i++) {
-    while (true) {
-      final nome = lerTextoNaoVazio('Nome do Jogador $i: ');
-      final nomeJaExiste = jogadores.any(
-        (j) => j.nome.toLowerCase() == nome.toLowerCase(),
-      );
-      if (nomeJaExiste) {
-        print(
-          'Aviso: Esse nome já foi escolhido por outro jogador. Digite um nome diferente.',
-        );
-      } else {
-        jogadores.add(Jogador(nome: nome));
-        break;
-      }
-    }
-  }
-  return jogadores;
 }
 
 String escolherTema() {
@@ -137,77 +104,80 @@ List<Pergunta> sortearPerguntasPorJogador(
   return [...faceis.take(2), ...medias.take(2), ...dificeis.take(2)];
 }
 
-void executarRodadaBonus(
-  List<Jogador> empatados,
-  List<Pergunta> perguntasBonus,
-) {
-  if (perguntasBonus.isEmpty) return;
+Future<void> aguardarSala(QuizService service) async {
+  print('\nSala aberta. Esperando os outros jogadores...');
+  var totalNaSala = 1;
 
-  print('\n=== RODADA BÔNUS DE DESEMPATE (50 pts) ===');
-  print('Jogadores empatados:');
-  for (var i = 0; i < empatados.length; i++) {
-    print('  ${i + 1}) ${empatados[i].nome}');
+  await for (final nome in service.jogadoresEntrando()) {
+    totalNaSala++;
+    print('$nome entrou ($totalNaSala na sala)');
   }
-
-  final pergunta = perguntasBonus.first;
-  exibirPergunta(pergunta, 1, 1);
-
-  final jaTentaram = <int>{};
-  const letras = ['A', 'B', 'C', 'D'];
-
-  while (jaTentaram.length < empatados.length) {
-    int numeroEscolhido;
-    while (true) {
-      final entrada = lerTextoNaoVazio(
-        '\nDigite o número do jogador que vai responder (1 a ${empatados.length}): ',
-      );
-      final parsed = int.tryParse(entrada);
-      if (parsed == null || parsed < 1 || parsed > empatados.length) {
-        print('Aviso: Número de jogador inválido.');
-        continue;
-      }
-      if (jaTentaram.contains(parsed)) {
-        print(
-          'Aviso: ${empatados[parsed - 1].nome} já respondeu esta pergunta!',
-        );
-        continue;
-      }
-      numeroEscolhido = parsed;
-      break;
-    }
-
-    jaTentaram.add(numeroEscolhido);
-    final jogadorAtual = empatados[numeroEscolhido - 1];
-    print('Vez de ${jogadorAtual.nome}:');
-    final resposta = lerRespostaAlternativa();
-
-    if (resposta == pergunta.indiceCorreta) {
-      jogadorAtual.pontos += pergunta.dificuldade.pontos;
-      jogadorAtual.acertos += 1;
-      print(
-        'Acertou! ${jogadorAtual.nome} ganhou +${pergunta.dificuldade.pontos} pontos!',
-      );
-      return;
-    } else {
-      print('Errou! Passando a chance para os demais...');
-    }
-  }
-
-  print(
-    'Ninguém acertou a pergunta bônus! A resposta certa era: '
-    '${letras[pergunta.indiceCorreta]}) ${pergunta.alternativas[pergunta.indiceCorreta]}',
-  );
 }
 
-void main() {
+Future<List<List<MapaJson>>?> carregarDadosComTentativas(
+  QuizService service,
+) async {
+  for (var tentativa = 1; tentativa <= 3; tentativa++) {
+    print('Carregando perguntas e ranking... (tentativa $tentativa)');
+    final stopwatch = Stopwatch()..start();
+
+    try {
+      final resultados = await Future.wait([
+        service.buscarPerguntas(),
+        service.buscarRanking(),
+      ]);
+
+      stopwatch.stop();
+      print('Carregado em ${stopwatch.elapsed.inSeconds} segundos.\n');
+      return resultados;
+    } on ServidorIndisponivelException catch (e) {
+      stopwatch.stop();
+      print('Erro: ${e.mensagem}');
+    }
+  }
+
+  return null;
+}
+
+void exibirRankingFinal(Jogador voce, List<MapaJson> rankingMaps) {
+  final ranking = rankingMaps.map((m) => Jogador.fromMap(m)).toList();
+  ranking.add(voce);
+
+  ranking.sort((a, b) => b.pontos.compareTo(a.pontos));
+
+  print('\n=== Ranking ===');
+  for (var i = 0; i < ranking.length; i++) {
+    final jogador = ranking[i];
+    final marcador = identical(jogador, voce) ? '  ← você' : '';
+    print('${i + 1}º ${jogador.nome}: ${jogador.pontos} pts$marcador');
+  }
+}
+
+Future<void> main() async {
   print('=== BEM-VINDO AO QUIZZADA TERMINAL ===\n');
 
-  final qtdJogadores = lerNumeroJogadores();
-  final jogadores = cadastrarJogadores(qtdJogadores);
-  final temaEscolhido = escolherTema();
+  final QuizService service = FakeQuizService();
 
+  final nomeUsuario = lerTextoNaoVazio('Seu nome: ');
+  final voce = Jogador(nome: nomeUsuario);
+
+  await aguardarSala(service);
+
+  final dadosServidor = await carregarDadosComTentativas(service);
+  if (dadosServidor == null) {
+    print(
+      '\nNão foi possível conectar ao servidor após 3 tentativas. Encerrando o jogo.',
+    );
+    return;
+  }
+
+  final perguntasMaps = dadosServidor[0];
+  final rankingMaps = dadosServidor[1];
+
+  final temaEscolhido = escolherTema();
   final random = Random();
-  final todasPerguntas = dadosPerguntas
+
+  final todasPerguntas = perguntasMaps
       .map((map) => Pergunta.fromMap(map))
       .toList();
 
@@ -217,88 +187,37 @@ void main() {
       )
       .toList();
 
-  // Separa 6 perguntas exclusivas (2 fáceis, 2 médias, 2 difíceis) para cada jogador
-  final perguntasPorJogador = <Jogador, List<Pergunta>>{};
-  final perguntasUsadas = <Pergunta>{};
-
-  for (final jogador in jogadores) {
-    final disponiveis = perguntasDoTema
-        .where((p) => !perguntasUsadas.contains(p))
-        .toList();
-    final sorteadas = sortearPerguntasPorJogador(disponiveis, random);
-    perguntasUsadas.addAll(sorteadas);
-    perguntasPorJogador[jogador] = sorteadas;
-  }
-
-  final partida = Partida(
-    jogadores: jogadores,
-    perguntas: perguntasUsadas.toList(),
-  );
+  final perguntasSorteio = sortearPerguntasPorJogador(perguntasDoTema, random);
+  final partida = Partida(jogadores: [voce], perguntas: perguntasSorteio);
 
   const letras = ['A', 'B', 'C', 'D'];
 
-  // Loop de turnos: cada jogador responde suas próprias perguntas
-  for (var rodada = 0; rodada < 6; rodada++) {
-    for (final jogador in jogadores) {
-      final listaDoJogador = perguntasPorJogador[jogador] ?? <Pergunta>[];
-      if (rodada >= listaDoJogador.length) continue;
+  for (var i = 0; i < perguntasSorteio.length; i++) {
+    final pergunta = perguntasSorteio[i];
+    exibirPergunta(pergunta, i + 1, perguntasSorteio.length);
 
-      final pergunta = listaDoJogador[rodada];
-      print('\n----------------------------------------');
-      print('Vez de: ${jogador.nome}');
-      exibirPergunta(pergunta, rodada + 1, listaDoJogador.length);
-
-      final indiceResposta = lerRespostaAlternativa();
-      if (indiceResposta == pergunta.indiceCorreta) {
-        final ganhos = pergunta.dificuldade.pontos;
-        jogador.pontos += ganhos;
-        jogador.acertos += 1;
-        print('Acertou! +$ganhos pontos');
-      } else {
-        print(
-          'Errou! A resposta certa era ${letras[pergunta.indiceCorreta]}) '
-          '${pergunta.alternativas[pergunta.indiceCorreta]}',
-        );
-      }
-    }
-  }
-
-  // Verifica se houve empate na liderança (com mais de 1 jogador)
-  if (jogadores.length > 1) {
-    final rankingParcial = partida.obterRanking();
-    final maiorPontuacao = rankingParcial.first.pontos;
-    final empatados = rankingParcial
-        .where((j) => j.pontos == maiorPontuacao)
-        .toList();
-
-    if (empatados.length > 1) {
-      print('\nHouve empate com $maiorPontuacao pontos!');
-      final desejaBonus = lerTextoNaoVazio(
-        'Desejam jogar a pergunta bônus de 50 pts? (S/N): ',
+    final indiceResposta = lerRespostaAlternativa();
+    if (indiceResposta == pergunta.indiceCorreta) {
+      final ganhos = pergunta.dificuldade.pontos;
+      voce.pontos += ganhos;
+      voce.acertos += 1;
+      print('Acertou! +$ganhos pontos');
+    } else {
+      print(
+        'Errou! A resposta certa era ${letras[pergunta.indiceCorreta]}) '
+        '${pergunta.alternativas[pergunta.indiceCorreta]}',
       );
-      if (desejaBonus.toUpperCase() == 'S') {
-        final bonusDisponiveis =
-            todasPerguntas
-                .where((p) => p.dificuldade == Dificuldade.bonus)
-                .toList()
-              ..shuffle(random);
-        executarRodadaBonus(empatados, bonusDisponiveis);
-      }
     }
   }
 
-  // Placar final ordenado (Ranking)
-  print('\n================ PLACAR FINAL ================');
-  final rankingFinal = partida.obterRanking();
-  for (var i = 0; i < rankingFinal.length; i++) {
-    final jogador = rankingFinal[i];
-    final perguntasDele = perguntasPorJogador[jogador] ?? <Pergunta>[];
-    final totalPossivel = partida.calcularTotalPossivelPorJogador(
-      perguntasDele,
-    );
-    print(
-      '${i + 1}º ${jogador.nome}: ${jogador.pontos}/$totalPossivel pontos '
-      '(${jogador.acertos}/${perguntasDele.length} acertos)',
-    );
-  }
+  final totalPossivel = partida.calcularTotalPossivelPorJogador(
+    perguntasSorteio,
+  );
+  print('\n=== Placar ===');
+  print(
+    '${voce.nome}: ${voce.pontos}/$totalPossivel pontos, '
+    '${voce.acertos}/${perguntasSorteio.length} acertos',
+  );
+
+  exibirRankingFinal(voce, rankingMaps);
 }
